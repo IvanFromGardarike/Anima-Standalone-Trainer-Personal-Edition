@@ -61,6 +61,7 @@ function buildModelArgs(arch, globalConfig) {
 
 // Middleware
 app.use(express.json({ limit: '50mb' }));
+app.get('/api/preflight', require('./lib/preflight').handler);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Ensure directories exist
