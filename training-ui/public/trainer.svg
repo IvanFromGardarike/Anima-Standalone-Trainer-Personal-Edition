@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Anima Trainer</title>
+  <g stroke="#191a1c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#85dfbb" d="M4 35 32 48 60 35V48L32 61 4 48Z"/>
+    <path fill="#bba3ff" d="M4 23 32 36 60 23V36L32 49 4 36Z"/>
+    <path fill="#ffda46" d="M4 15 32 3 60 15V24L32 37 4 24Z"/>
+    <path fill="none" d="M17 23 26 16 32 22 45 13M37 12 45 13 44 21"/>
+  </g>
+</svg>
