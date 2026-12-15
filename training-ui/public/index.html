@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anima LoRA Training</title>
+    <title>Anima Trainer · LoRA Training</title>
+    <link rel="icon" type="image/svg+xml" href="trainer.svg">
     <link rel="stylesheet" href="css/style.css">
     <script>
         // FAST LOAD: Apply theme/background before rendering body to prevent flicker
@@ -39,9 +40,13 @@
     <div class="app">
         <!-- Sidebar -->
         <aside class="sidebar">
+            <div class="trainer-brand" style="display:flex;align-items:center;gap:10px;padding:16px 14px;border-bottom:2px solid var(--border);font-size:1.2rem;font-weight:900;letter-spacing:-.04em">
+                <img src="trainer.svg" width="44" height="44" alt="">
+                Anima Trainer
+            </div>
             <div class="sidebar-header">
                 <div class="header-title">
-                    <h1>🎯 Jobs</h1>
+                    <h1>Jobs</h1>
                 </div>
                 <button id="btn-new-job" class="btn btn-primary btn-sm">+ New</button>
             </div>
@@ -71,7 +76,7 @@
         <!-- Main Content -->
         <main class="main-content">
             <div id="empty-state" class="empty-state">
-                <div class="empty-icon">🧠</div>
+                <div class="empty-icon"><img src="trainer.svg" width="76" height="76" alt="" style="display:block;margin:10px 0"></div>
                 <h2>No Job Selected</h2>
                 <p>Create a new training job or select one from the sidebar</p>
             </div>
