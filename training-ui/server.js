@@ -626,7 +626,29 @@ app.get('/api/global-config', (req, res) => {
     }
 });
 
+const runtimeBusy = () => runningJobs.size > 0 || !!persistentGenProcess || trainQueue.active || !!trainQueue.current;
+const runtimes = require('./lib/runtimes').createRuntimeManager(ROOT_DIR, runtimeBusy);
+
+function localRuntimeRequest(req) {
+    return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+        && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '')
+        && req.get('X-Trainer-Runtime') === '1';
+}
+
+app.get('/api/runtimes', (req, res) => {
+    if (!localRuntimeRequest(req)) return res.sendStatus(403);
+    res.set('Cache-Control', 'no-store');
+    res.json(runtimes.info(getGlobalConfig().venv_path));
+});
+
+function writeSettings(body) {
+    const tmp = GLOBAL_CONFIG_PATH + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, TOML.stringify(body), 'utf8');
+    fs.renameSync(tmp, GLOBAL_CONFIG_PATH);
+}
+
 app.put('/api/global-config', (req, res) => {
+    if (runtimes.running) return res.status(409).json({ error: 'Preparing a CUDA environment. Please wait.' });
     try {
         const body = req.body;
         if (body.model_paths) {
@@ -634,8 +656,25 @@ app.put('/api/global-config', (req, res) => {
                 body.model_paths[key] = stripQuotes(body.model_paths[key]);
             }
         }
-        const tomlStr = TOML.stringify(body);
-        fs.writeFileSync(GLOBAL_CONFIG_PATH, tomlStr, 'utf8');
+        const current = getGlobalConfig();
+        const key = body.prepare_runtime;
+        delete body.prepare_runtime;
+        if (key) {
+            if (!localRuntimeRequest(req)) return res.status(403).json({ error: 'Open Trainer on localhost to install CUDA profiles.' });
+            try {
+                const id = runtimes.start(key, current.venv_path, dir => {
+                    writeSettings({ ...body, venv_path: dir, runtime_profile: key });
+                });
+                return res.status(202).json({ id });
+            } catch (error) {
+                return res.status(409).json({ error: error.message });
+            }
+        }
+        if (current.venv_path !== body.venv_path) {
+            if (runtimeBusy()) return res.status(409).json({ error: 'Stop training, unload generation and pause the queue before switching.' });
+            delete body.runtime_profile;
+        } else if (current.runtime_profile) body.runtime_profile = current.runtime_profile;
+        writeSettings(body);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -1370,6 +1409,7 @@ app.post('/api/jobs/:name/cleanup', (req, res) => {
 });
 
 app.post('/api/jobs/:name/generate', async (req, res) => {
+    if (runtimes.running) return res.status(409).json({ error: 'Waiting for CUDA setup to finish.' });
     try {
         const jobName = sanitizeName(req.params.name);
         if (runningJobs.has(jobName)) {
@@ -1780,6 +1820,7 @@ app.post('/api/queue/clear', (req, res) => {
     res.json(queueState());
 });
 app.post('/api/queue/start', async (req, res) => {
+    if (runtimes.running) return res.status(409).json({ error: 'Waiting for CUDA setup to finish.' });
     trainQueue.active = true;
     trainQueue.lastError = '';
     queueLog(isAnyTrainingRunning() ? 'queue armed, waiting for the current training' : 'queue started');
@@ -2012,6 +2053,7 @@ async function startTrainingJob(rawName) {
 }
 
 app.post('/api/jobs/:name/train/start', async (req, res) => {
+    if (runtimes.running) return res.status(409).json({ error: 'Waiting for CUDA setup to finish.' });
     const r = await startTrainingJob(req.params.name);
     res.status(r.status).json(r.body);
 });

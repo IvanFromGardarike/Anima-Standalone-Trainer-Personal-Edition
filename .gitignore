@@ -52,3 +52,5 @@ training-ui/_merged_config.toml
 .DS_Store
 Thumbs.db
 training-ui/queue.json
+
+/venv-cu*/
