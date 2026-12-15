@@ -5,26 +5,28 @@
 
 A lightweight, decoupled training environment for circlestone-labs' Anima model, currently support Lora training only. Windows and Linux support. Built upon [sd-scripts](https://github.com/kohya-ss/sd-scripts) implementation.
 
-<img width="2554" height="1234" alt="image" src="https://github.com/user-attachments/assets/cb5ff930-ce8c-49d6-a77a-3da393fe719d" />
+![Anima Trainer – Dased’s Edition showing live training progress and the steps calculator](docs/anima-trainer.png)
+
+*Training tab with a demo job. Progress and timing are illustrative.*
 
 
 ## Prerequisites
 
 - **Python 3.10+** (Python 3.12 recommended)
 - **Node.js** (Required for the Web UI)
-- **CUDA fitting your system** (CUDA 12.7+ recommended)
+- **NVIDIA driver** compatible with your selected PyTorch CUDA build
 
 ## Installation
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/gazingstars123/Anima-Standalone-Trainer.git
-cd Anima-Standalone-Trainer
+git clone https://github.com/IvanFromGardarike/Anima-Standalone-Trainer-Personal-Edition.git
+cd Anima-Standalone-Trainer-Personal-Edition
 ```
 
 ### 2. Set up the environment
 
-Run the provided setup script for your operating system:
+The default profile uses PyTorch 2.7.0 and torchvision 0.22.0 with CUDA 12.8. For CUDA 13.0 use the optional `cu130` profile below. Run one profile per checkout. Setup reuses the local `venv`, so use a separate clone to keep an existing environment intact.
 
 **Windows:**
 ```powershell
@@ -33,17 +35,27 @@ Run the provided setup script for your operating system:
 
 **Linux:**
 ```bash
-./setup_env.sh
+bash setup_env.sh
 ```
 
 *This will create a virtual environment (`venv`), install all Python dependencies (assuming you have met the prereqisites), and set up the Web UI.*
 
-This script will probably install Torch and Torchvision version below.
-Depends on your system, you may want to install another version of Pytorch with CUDA.
+### Optional CUDA 13.0 setup
 
-```cmd
-pip install torch==2.7.0 torchvision==0.22.0 --index-url https://download.pytorch.org/whl/cu128
+Use the [official PyTorch 2.10.0 and torchvision 0.25.0 builds](https://pytorch.org/get-started/previous-versions/) for CUDA 13.0 with a compatible NVIDIA driver.
+
+| Platform | Setup command |
+| --- | --- |
+| Windows (PowerShell) | `.\setup_env.bat cu130` |
+| Linux | `bash setup_env.sh cu130` |
+
+After setup, activate the environment and check which runtime PyTorch uses.
+
+```bash
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
+
+For the CUDA 13 profile, expect `2.10.0+cu130 13.0 True`. The driver version shown by `nvidia-smi` may differ.
 
 ## Launching the UI
 

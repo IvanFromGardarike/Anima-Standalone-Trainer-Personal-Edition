@@ -1,5 +1,12 @@
 @echo off
-cd /d %~dp0
+cd /d "%~dp0"
+set "TRAINER_REQ=requirements.txt"
+if /I "%~1"=="cu130" set "TRAINER_REQ=requirements-cu130.txt"
+if not "%~1"=="" if /I not "%~1"=="cu128" if /I not "%~1"=="cu130" (
+    echo Usage: setup_env.bat [cu128^|cu130]
+    exit /b 2
+)
+echo Installing from %TRAINER_REQ%
 
 node -v >nul 2>&1
 if %errorlevel% neq 0 (
@@ -141,7 +148,7 @@ if %errorlevel% neq 0 (
     echo [WARNING] Failed to upgrade pip. Continuing with requirements...
 )
 
-"%VENV_PYTHON%" -m pip install -r requirements.txt
+"%VENV_PYTHON%" -m pip install -r "%TRAINER_REQ%"
 if %errorlevel% neq 0 (
     echo.
     echo [ERROR] pip install failed.
