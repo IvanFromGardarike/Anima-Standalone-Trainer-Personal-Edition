@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 case "${1:-cu128}" in
     cu128) trainer_req=requirements.txt ;;
     cu130) trainer_req=requirements-cu130.txt ;;
-    *) echo "Usage: bash setup_env.sh [cu128|cu130]" >&2; exit 2 ;;
+    cu134) trainer_req=requirements-cu134.txt ;;
+    *) echo "Usage: bash setup_env.sh [cu128|cu130|cu134]" >&2; exit 2 ;;
 esac
 
 echo "----------------------------------------------------------------------"

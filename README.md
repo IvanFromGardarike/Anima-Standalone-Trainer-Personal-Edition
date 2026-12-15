@@ -57,6 +57,12 @@ python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda
 
 For the CUDA 13 profile, expect `2.10.0+cu130 13.0 True`. The driver version shown by `nvidia-smi` may differ.
 
+### Experimental CUDA 13.4 setup
+
+A driver reporting CUDA 13.5 can run earlier CUDA 13.x builds. The [PyTorch wheel index](https://download.pytorch.org/whl/) determines which runtimes are available. For example, on Windows with Python 3.11 you can select CUDA 13.4 with `.\setup_env.bat cu134`. The Linux command is `bash setup_env.sh cu134` where matching wheels exist.
+
+This profile pins PyTorch 2.15.0 and torchvision 0.29.2 with `+cu134`. Expect `torch.version.cuda` to report `13.4`. Package resolution was checked on Windows only. Use a separate checkout for testing.
+
 ## Launching the UI
 
 To start the training server and open the web interface:
