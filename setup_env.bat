@@ -2,8 +2,9 @@
 cd /d "%~dp0"
 set "TRAINER_REQ=requirements.txt"
 if /I "%~1"=="cu130" set "TRAINER_REQ=requirements-cu130.txt"
-if not "%~1"=="" if /I not "%~1"=="cu128" if /I not "%~1"=="cu130" (
-    echo Usage: setup_env.bat [cu128^|cu130]
+if /I "%~1"=="cu134" set "TRAINER_REQ=requirements-cu134.txt"
+if not "%~1"=="" if /I not "%~1"=="cu128" if /I not "%~1"=="cu130" if /I not "%~1"=="cu134" (
+    echo Usage: setup_env.bat [cu128^|cu130^|cu134]
     exit /b 2
 )
 echo Installing from %TRAINER_REQ%
