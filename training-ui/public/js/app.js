@@ -2695,6 +2695,7 @@ async function loadGlobalSettings() {
     }
   }
   $("cfg-global-venv").value = config.venv_path || "";
+  await loadRuntimeOptions(config);
   $("cfg-global-model-dirs").value = (config.model_scan_dirs || []).join("\n");
   // Theme
   const theme = config.ui?.theme || "github-dark";
@@ -2729,6 +2730,61 @@ async function loadGlobalSettings() {
     $("bg-visual-controls").classList.add("hidden");
   }
 }
+const runtimeHeaders = { "Content-Type": "application/json", "X-Trainer-Runtime": "1" };
+function runtimeHint() {
+  const select = $("cfg-runtime");
+  $("runtime-custom").hidden = !!select.value;
+  $("runtime-progress").textContent = !select.value ? "Use the Python environment below." :
+    select.value === select.dataset.active ? "Current environment" :
+    "Save Settings will prepare and check this profile. First setup downloads several GB. Keep Trainer running.";
+}
+$("cfg-runtime").addEventListener("change", runtimeHint);
+
+async function watchRuntime(task) {
+  $("btn-save-global").disabled = $("cfg-runtime").disabled = true;
+  try {
+    while (true) {
+      const state = await api("/api/runtimes", { headers: runtimeHeaders });
+      if (state.id !== task) throw new Error("Runtime setup changed. Reopen settings.");
+      $("runtime-progress").textContent = state.message;
+      if (!state.running) {
+        if (state.error) throw new Error(state.error);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+  } finally {
+    $("btn-save-global").disabled = $("cfg-runtime").disabled = false;
+  }
+}
+
+async function loadRuntimeOptions(config) {
+  const select = $("cfg-runtime");
+  select.value = select.dataset.active = "";
+  select.disabled = false;
+  runtimeHint();
+  try {
+    const state = await api("/api/runtimes", { headers: runtimeHeaders });
+    for (const opt of state.options) {
+      const el = select.querySelector('[value="' + opt.key + '"]');
+      const active = opt.active || config.runtime_profile === opt.key;
+      if (active) select.value = select.dataset.active = opt.key;
+      el.dataset.title ||= el.textContent;
+      el.textContent = el.dataset.title + (active ? " · Active" : opt.ready ? " · Installed" : " · Set up");
+    }
+    runtimeHint();
+    if (state.running) {
+      select.value = state.key;
+      watchRuntime(state.id).then(() => loadGlobalSettings()).catch(error => {
+        $("runtime-progress").textContent = error.message;
+      });
+    }
+  } catch {
+    select.disabled = true;
+    $("runtime-progress").textContent = "Automatic setup is available on localhost.";
+  }
+}
+
 async function saveGlobalSettings() {
   // Read existing config first to preserve bg settings
   const existingConfig = await api("/api/global-config");
@@ -2770,7 +2826,12 @@ async function saveGlobalSettings() {
       config.ui.text_shadow_size,
     );
   }
-  await api("/api/global-config", { method: "PUT", body: config });
+  const runtime = $("cfg-runtime");
+  if (runtime.value && runtime.value !== runtime.dataset.active) config.prepare_runtime = runtime.value;
+  const result = await api("/api/global-config", {
+    method: "PUT", headers: runtimeHeaders, body: config
+  });
+  if (result.id) await watchRuntime(result.id);
   closeModal("modal-global-settings");
   showToast("Global settings saved");
   loadDitModels(); // [AniDream patch]
@@ -3653,7 +3714,14 @@ $("btn-global-settings").addEventListener("click", () => {
 $("btn-close-global").addEventListener("click", () =>
   closeModal("modal-global-settings"),
 );
-$("btn-save-global").addEventListener("click", saveGlobalSettings);
+$("btn-save-global").addEventListener("click", async () => {
+    $("btn-save-global").disabled = true;
+    try { await saveGlobalSettings(); }
+    catch (error) {
+      $("runtime-progress").textContent = error.message;
+      showToast(error.message);
+    } finally { $("btn-save-global").disabled = false; }
+  });
 // Prompts
 $("btn-add-prompt").addEventListener("click", addPrompt);
 $("btn-apply-global").addEventListener("click", applyGlobalSettings);

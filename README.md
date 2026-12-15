@@ -63,6 +63,14 @@ A driver reporting CUDA 13.5 can run earlier CUDA 13.x builds. The [PyTorch whee
 
 This profile pins PyTorch 2.15.0 and torchvision 0.29.2 with `+cu134`. Expect `torch.version.cuda` to report `13.4`. Package resolution was checked on Windows only. Use a separate checkout for testing.
 
+### Switch runtimes in the Web UI
+
+Open **Global Settings → Application → Training runtime** on localhost. Select CUDA 12.8, 13.0 or experimental 13.4 and click **Save Settings**. Leave Trainer running while it downloads packages and checks CUDA. The first setup needs several GB per profile. Later switches reuse installed packages.
+
+The UI keeps the original `venv` intact and creates isolated `venv-cu128`, `venv-cu130` or `venv-cu134` folders as needed. Models, datasets and jobs stay shared. Stop training, unload persistent generation and pause the queue before changing profiles. If installation or the GPU check fails, the previous settings remain active. Use **Custom Python environment** for a manually managed path.
+
+The command-line setup scripts above still target the original `venv`. Use the UI for side-by-side installation.
+
 ## Launching the UI
 
 To start the training server and open the web interface:
