@@ -165,3 +165,29 @@ test('Fill in steps aligns checkpoint and sample intervals for long and short jo
         assert.ok($('ad-result').value.includes('save & sample every ' + interval));
     }
 });
+
+test('ScheduleFree can resume without scheduler.bin but still requires optimizer and RNG state', t => {
+    const job = fs.mkdtempSync(path.join(__dirname, 'schedulefree-'));
+    t.after(() => fs.rmSync(job, {recursive:true, force:true}));
+    const ctx = { fs, path, console, TOML: {parse:JSON.parse}, getArchForJob:()=>({id:'anima'}) };
+    vm.runInNewContext(section(server, 'function usableState', '// Build the full TOML'), ctx);
+    const dir = path.join(job, 'output', 'step00000250-state');
+    fs.mkdirSync(dir, {recursive:true});
+    const config = optimizer_type => fs.writeFileSync(path.join(job, 'config.toml'),
+        JSON.stringify({training_arguments:{optimizer_type}}));
+    fs.writeFileSync(path.join(dir, 'train_state.json'), '{"current_step":250}');
+    for (const name of ['model.safetensors','optimizer.bin','random_states_0.pkl'])
+        fs.writeFileSync(path.join(dir, name), 'data');
+    config('AdamW');
+    assert.throws(() => ctx.findLastStateDir(job), /No usable state/);
+    for (const optimizer of ['RAdamScheduleFree','adamwschedulefree']) {
+        config(optimizer);
+        assert.equal(ctx.findLastStateDir(job), dir);
+        assert.equal(ctx.findLastStateDir(job, false), dir);
+    }
+    for (const name of ['optimizer.bin','random_states_0.pkl','model.safetensors']) {
+        fs.writeFileSync(path.join(dir, name), '');
+        assert.equal(ctx.findLastStateDir(job, false), null);
+        fs.writeFileSync(path.join(dir, name), 'data');
+    }
+});
