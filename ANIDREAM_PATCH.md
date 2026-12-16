@@ -90,10 +90,10 @@ steps ≈ images including repeats × epochs / effective batch
 ```
 
 DDP uses the selected replica count. TP/SP counts as one replica. The calculator rounds
-to multiples of 50 and applies the preset limits using the effective batch. The save interval
-is about one eighth of the run. The sample interval targets one sixth with a minimum of
-250 steps, capped at roughly one quarter of the run rounded to 50. A 50-step run therefore
-samples every 50 steps.
+to multiples of 50 and applies the preset limits using the effective batch. The calculator uses the same interval for checkpoints and samples, about one eighth
+of the run rounded to 50 steps, with a 50-step minimum. For 2,150 steps, both intervals
+are 250. Enable sampling and add a prompt to generate images. You can still edit the
+two intervals independently after using **Fill in steps**.
 
 ## 8. Sequential training queue
 

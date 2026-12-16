@@ -144,3 +144,24 @@ test('storage ignores stale responses and preserves literal checkpoint names', a
     ctx.currentJob = 'third';
     assert.equal(ctx.planCleanup(), null);
 });
+
+test('Fill in steps aligns checkpoint and sample intervals for long and short jobs', () => {
+    const fields = {};
+    const $ = id => fields[id] ??= { value: '' };
+    const radio = {checked:false};
+    const ctx = { $, adEff: () => null, safeInt: Number, checkDirty(){}, showToast(){},
+        updateDurationUnit(){}, document:{querySelectorAll:()=>[1], querySelector:()=>radio} };
+    vm.runInNewContext(section(ui, 'function adRound(', 'function adApplyPreset(') +
+        section(ui, 'function adFill()', '$("ad-preset-apply").addEventListener'), ctx);
+    $('cfg-batch-size').value = $('cfg-grad-acc').value = 1;
+    for (const [images, epochs, steps, interval] of [[144,15,2150,250],[5,10,50,50]]) {
+        $('ad-images').value = images;
+        $('ad-epochs').value = epochs;
+        ctx.adFill();
+        assert.equal(radio.checked, true);
+        assert.equal($('cfg-max-steps').value, steps);
+        assert.equal($('cfg-save-every-steps').value, interval);
+        assert.equal($('cfg-sample-every-steps').value, interval);
+        assert.ok($('ad-result').value.includes('save & sample every ' + interval));
+    }
+});
