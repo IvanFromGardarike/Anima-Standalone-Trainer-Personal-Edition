@@ -4133,9 +4133,9 @@ function adCalc() {
   if (p && steps < pMin) { steps = pMin; note = ` (raised to the preset minimum ${pMin})`; }
   if (p && steps > pMax) { steps = pMax; note = ` (capped at the preset maximum ${pMax} — big dataset needs fewer epochs)`; }
   const save = adRound(steps / 8, 50);
-  const sample = Math.min(Math.max(250, adRound(steps / 6, 50)), adRound(steps / 4, 50));
+  const sample = save;
   const realEp = (steps * effectiveBatch / imgs).toFixed(1);
-  $("ad-result").value = `${steps} steps · save every ${save} · samples every ${sample}`;
+  $("ad-result").value = `${steps} steps · save & sample every ${save} steps`;
   $("ad-result-info").textContent = `${imgs} × ${ep} epochs ÷ (batch ${bs} × accum ${ga} × replicas ${replicas}) = ${raw}${note}. ≈ ${realEp} epochs in the end.`;
   return { steps, save, sample };
 }
