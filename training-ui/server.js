@@ -382,7 +382,7 @@ function broadcastStatus(jobName, status) {
 }
 
 // Only consider state directories with evidence of a finished save.
-function usableState(dir, luminaFull = false) {
+function usableState(dir, luminaFull = false, scheduleFree = false) {
     const read = name => fs.readFileSync(path.join(dir, name), 'utf8').trim();
     const present = name => {
         try {
@@ -414,14 +414,18 @@ function usableState(dir, luminaFull = false) {
     const model = present('model.safetensors') || names.some(n => n.startsWith('pytorch_model_fsdp'));
     const optimizer = names.some(n => /^optimizer(?:_?\d+)?\.bin$/.test(n) && present(n))
         || names.some(n => n.startsWith('optimizer_') && fs.statSync(path.join(dir, n)).isDirectory());
-    return model && optimizer && present('scheduler.bin');
+    // ScheduleFree uses an unregistered dummy scheduler (library/train_util.py).
+    return model && optimizer && (scheduleFree || present('scheduler.bin'));
 }
 
 function findLastStateDir(jobPath, strict = true) {
     const config = path.join(jobPath, 'config.toml');
     let luminaFull = false;
+    let scheduleFree = false;
     if (fs.existsSync(config)) {
         const job = TOML.parse(fs.readFileSync(config, 'utf8'));
+        const optimizer = job.training_arguments?.optimizer_type;
+        scheduleFree = typeof optimizer === 'string' && optimizer.toLowerCase().endsWith('schedulefree');
         luminaFull = !job.network_arguments?.network_module && getArchForJob(job).id === 'lumina';
     }
     const output = path.join(jobPath, 'output');
@@ -433,7 +437,7 @@ function findLastStateDir(jobPath, strict = true) {
         .sort((a, b) => b.time - a.time);
     for (const { dir } of candidates) {
         try {
-            if (usableState(dir, luminaFull)) return dir;
+            if (usableState(dir, luminaFull, scheduleFree)) return dir;
         } catch { /* interrupted metadata or missing rank */ }
         console.warn('[auto-resume] Skipping incomplete or unsupported state:', dir);
     }
