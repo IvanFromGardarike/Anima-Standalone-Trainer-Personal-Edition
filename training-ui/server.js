@@ -1,5 +1,5 @@
 const express = require('express');
-const { spawn, execFileSync, exec } = require('child_process');
+const { spawn, execFileSync, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const TOML = require('@iarna/toml');
@@ -2226,8 +2226,10 @@ app.get('/api/jobs/:name/samples/*', (req, res) => {
                 }
                 
                 if (convertNeeded) {
-                    const cmd = `python -c "from PIL import Image; Image.open(r'''${filePath}''').convert('RGB').save(r'''${jpgPath}''', 'JPEG', quality=85)"`;
-                    exec(cmd, (error, stdout, stderr) => {
+                    const venvPath = toNativePath(getGlobalConfig().venv_path || path.join(ROOT_DIR, 'venv'));
+                    const { python } = getVenvPaths(venvPath);
+                    const script = "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], 'JPEG', quality=85)";
+                    execFile(python, ['-c', script, filePath, jpgPath], { windowsHide: true }, (error) => {
                         if (error) {
                             console.error(`[PNG to JPG] Conversion failed for ${filePath}:`, error);
                             res.sendFile(filePath);
