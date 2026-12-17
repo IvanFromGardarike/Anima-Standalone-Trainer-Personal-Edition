@@ -1680,9 +1680,21 @@ input:disabled, select:disabled {
     padding: 6px 10px;
 }
 
-/* Bottom padding adjusts dynamically via --hw-bar-height CSS variable set by JS */
-.tab-content {
-    padding-bottom: max(38px, var(--hw-bar-height, 38px));
+/* Keep the monitor and its protruding toggle outside the editor viewport. */
+.main-content {
+    padding-bottom: calc(var(--hw-bar-height, 96px) + 20px);
+}
+
+#tab-console.active {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 180px;
+}
+
+#tab-console .console-output {
+    min-height: 0;
+    max-height: none;
 }
 
 .disabled-section {
@@ -1898,9 +1910,9 @@ body :focus-visible, .form-group :is(input,textarea,select):focus-visible {
     .sidebar > * { flex: none; }
     .job-editor { overflow-y: auto; }
     .tab-content { flex: none; overflow: visible; }
+    .job-editor > .tab-content:has(#tab-console.active) { flex: 1; min-height: 212px; }
     .tab-pane div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
 }
 .hw-monitor { background: var(--bg-secondary); border-top-width: 2px; }
-.tab-content { padding-bottom: 90px; }
 @media (max-width: 1050px) { .hw-monitor { left: 230px; } }
 @media (max-width: 760px) { .hw-monitor { left: 0; } }
